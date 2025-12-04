@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>오늘은 어떤 우마무스메와 뭘 할까?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #ffe5f6 0, #f5f7ff 40%, #e4f3ff 100%);
+      color: #222;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 600px;
+      padding: 24px 20px 28px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #ff7ac5, #ffb86c);
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(255, 122, 197, 0.35);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px rgba(255, 122, 197, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 12px rgba(255, 122, 197, 0.25);
+      opacity: 0.9;
+    }
+
+    .result-card {
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      background: linear-gradient(135deg, #f9fbff, #ffeef7);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+      position: relative;
+      overflow: hidden;
+      min-height: 100px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .chip span.emoji {
+      font-size: 1rem;
+    }
+
+    .character-name {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .character-sub {
+      font-size: 0.8rem;
+      color: #777;
+      margin-bottom: 12px;
+    }
+
+    .line {
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+
+    .line strong {
+      font-weight: 700;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #888;
+      text-align: right;
+    }
+
+    .empty-state {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #777;
+      padding: 22px 14px 10px;
+    }
+
+    .empty-state span {
+      font-size: 1.4rem;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        margin: 10px;
+        padding: 18px 14px 20px;
+      }
+      .title {
+        font-size: 1.35rem;
+      }
+      button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1 class="title">오늘은 어떤 우마무스메와 뭘 할까?</h1>
+    <p class="subtitle">버튼을 눌러서 랜덤으로 우마무스메, 장소, 시간대를 정해 보자!</p>
+
+    <div class="controls">
+      <button id="rollBtn">🎲 오늘의 우마무스메 뽑기</button>
+    </div>
+
+    <div id="result" class="result-card">
+      <div class="empty-state">
+        <span>🎀</span>
+        버튼을 눌러 오늘의 시코파트너를 뽑아 보세요.
+      </div>
+    </div>
+
+    <div class="hint">
+      여러번 리세마라 해보자!
+    </div>
+  </div>
+
+  <script>
+    // ✅ 한국어 이름만 사용하는 우마무스메 목록
+    const characters = [
+      "스페셜 위크",
+      "사일런스 스즈카",
+      "토카이 테이오",
+      "마루젠스키",
+      "후지 키세키",
+      "오구리 캡",
+      "골드 쉽",
+      "보드카",
+      "다이와 스칼렛",
+      "타이키 셔틀",
+      "그래스 원더",
+      "히시 아마존",
+      "메지로 맥퀸",
+      "엘 콘도르 파사",
+      "티엠 오페라 오",
+      "나리타 브라이언",
+      "심볼리 루돌프",
+      "에어 그루브",
+      "아그네스 디지털",
+      "세이운 스카이",
+      "타마모 크로스",
+      "파인 모션",
+      "비와 하야히데",
+      "마야노 탑건",
+      "맨하탄 카페",
+      "미호노 부르봉",
+      "메지로 라이언",
+      "히시 아케보노",
+      "유키노 비진",
+      "라이스 샤워",
+      "아이네스 후진",
+      "아그네스 타키온",
+      "어드마이어 베가",
+      "이나리 원",
+      "위닝 티켓",
+      "에어 샤커",
+      "에이신 플래시",
+      "카렌짱",
+      "카와카미 프린세스",
+      "골드 시티",
+      "사쿠라 바쿠신 오",
+      "시킹 더 펄",
+      "신코 윈디",
+      "스윕 토쇼",
+      "슈퍼 크릭",
+      "스마트 팔콘",
+      "젠노 롭 로이",
+      "토센 조던",
+      "나카야마 페스타",
+      "나리타 타이신",
+      "니시노 플라워",
+      "하루 우라라",
+      "뱀부 메모리",
+      "비코 페가수스",
+      "마블러스 선데이",
+      "마치카네 후쿠키타루",
+      "미스터 시비",
+      "메이쇼 도토",
+      "메지로 도베르",
+      "나이스 네이처",
+      "킹 헤일로",
+      "마치카네 탄호이저",
+      "이쿠노 딕터스",
+      "메지로 파머",
+      "다이타쿠 헬리오스",
+      "트윈 터보",
+      "사토노 다이아몬드",
+      "키타산 블랙",
+      "사쿠라 치요노 오",
+      "시리우스 심볼리",
+      "메지로 아르당",
+      "야에노 무테키",
+      "츠루마루 츠요시",
+      "메지로 브라이트",
+      "데어링 택트",
+      "사쿠라 로렐",
+      "나리타 탑 로드",
+      "야마닌 제퍼",
+      "푸리오소",
+      "트랜센드",
+      "에스푸아르 시티",
+      "노스 플라이트",
+      "심볼리 크리스 에스",
+      "타니노 김렛",
+      "다이이치 루비",
+      "메지로 라모누",
+      "애스턴 마짱",
+      "사토노 크라운",
+      "슈발 그랑",
+      "베르시나",
+      "비블로스",
+      "단츠 플레임",
+      "케이에스 미라클",
+      "정글 포켓",
+      "빌리브",
+      "노 리즌",
+      "스틸 인 러브",
+      "코파노 리키",
+      "홋코 타루마에",
+      "원더 어큐트",
+      "삼손 빅",
+      "사운즈 오브 어스",
+      "로이스 앤 로이스",
+      "카츠라기 에이스",
+      "네오 유니버스",
+      "히시 미라클",
+      "탭 댄스 시티",
+      "두라멘테",
+      "라인 크라프트",
+      "세자리오",
+      "에어 메사이어",
+      "데어링 하트",
+      "후사이치 판도라",
+      "부에나 비스타",
+      "오르페브르",
+      "젠틸돈나",
+      "윈 바리아시옹",
+      "어드마이어 그루브",
+      "드림 저니",
+      "칼스톤 라이트 오",
+      "듀랜달",
+      "버블검 펠로",
+      "사쿠라 치토세 오",
+      "페노메노",
+      "블래스트 원피스",
+      "아몬드 아이",
+      "럭키 라일락",
+      "그란 알레그리아",
+      "러브즈 온리 유",
+      "크로노 제네시스",
+      "카렌 부케도르",
+      "스테이 골드",
+      "레드 디자이어",
+    ];
+
+    // 장소 목록
+    const locations = [
+  // 기본 학교/트레이닝 관련
+  { name: "트레센 학원 운동장", emoji: "🏫" },
+  { name: "트레이닝 트랙", emoji: "🏟️" },
+  { name: "실내 트레이닝 룸", emoji: "🏋️" },
+  { name: "트레센 학원 교실", emoji: "🏫" },
+  { name: "트레센 학원 옥상", emoji: "🌤️" },
+  { name: "트레센 학원 중앙 정원", emoji: "🌳" },
+
+  // 레이스/경마장 쪽
+  { name: "경주장 관중석", emoji: "🎌" },
+  { name: "패독", emoji: "🐎" },
+  { name: "게이트 앞 스타트 라인", emoji: "🚩" },
+  { name: "실내 주로", emoji: "🏟️" },
+
+  // 일상·휴식 공간
+  { name: "기숙사 라운지", emoji: "🛋️" },
+  { name: "기숙사 방 앞 복도", emoji: "🚪" },
+  { name: "카페", emoji: "☕" },
+  { name: "패밀리 레스토랑", emoji: "🍝" },
+  { name: "쇼핑몰", emoji: "🛍️" },
+  { name: "게임센터", emoji: "🕹️" },
+  { name: "편의점 앞", emoji: "🏪" },
+  { name: "공원 벤치", emoji: "🪑" },
+  { name: "강변 산책로", emoji: "🚶" },
+
+  // 야외/이벤트 느낌
+  { name: "수영장", emoji: "🏊" },
+  { name: "해변", emoji: "🏖️" },
+  { name: "축제 노점 거리", emoji: "🎆" },
+  { name: "온천", emoji: "♨️" },
+  { name: "라이브 스테이지", emoji: "🎤" },
+  { name: "도서관", emoji: "📚" }
+];
+
+
+    // 시간대
+    const times = [
+      { name: "아침", emoji: "🌅" },
+      { name: "점심", emoji: "🌞" },
+      { name: "저녁", emoji: "🌇" },
+      { name: "밤", emoji: "🌙" },
+      { name: "새벽", emoji: "🌌" }
+    ];
+
+    // 상황 묘사용 간단 액티비티
+    const activities = [
+      "입으로 해볼까요?",
+      "벛꽃상으로 해볼까요?",
+      "국화상으로 해볼까요?",
+      "손으로 해볼까요?",
+      "허벅지로 해볼까요?",
+      "발로 해볼까요?",
+      ];
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function createScenario() {
+      if (characters.length === 0) {
+        return "<p>캐릭터 목록이 비어 있습니다. <code>characters</code> 배열을 채워 주세요.</p>";
+      }
+
+      const charName = pickRandom(characters);    // ✅ 이제 그냥 문자열
+      const loc = pickRandom(locations);
+      const time = pickRandom(times);
+      const activity = pickRandom(activities);
+
+      const nameLine = `
+        <div class="character-name">${charName}</div>
+        <div class="character-sub">
+          오늘의 파트너
+        </div>
+      `;
+
+      const html = `
+        <div class="chip">
+          <span class="emoji">🎲</span>
+          오늘의 랜덤 우마시코
+        </div>
+        ${nameLine}
+        <p class="line">
+          오늘은 <strong>${time.name}</strong>의
+          <strong>${loc.name}</strong>에서
+          <strong>${charName}</strong>와(과) ${activity}
+        </p>
+        <p class="line">
+          <span>${time.emoji}</span>
+          시간대: <strong>${time.name}</strong>
+        </p>
+        <p class="line">
+          <span>${loc.emoji}</span>
+          장소: <strong>${loc.name}</strong>
+        </p>
+      `;
+
+      return html;
+    }
+
+    const resultEl = document.getElementById("result");
+    const rollBtn = document.getElementById("rollBtn");
+
+    rollBtn.addEventListener("click", () => {
+      resultEl.innerHTML = createScenario();
+    });
+  </script>
+</body>
+</html>
